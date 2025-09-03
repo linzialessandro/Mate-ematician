@@ -1,0 +1,30 @@
+
+export const SUGGESTED_PROMPTS: string[] = [
+  'Solving puzzles',
+  'Stargazing',
+  'The beauty of nature',
+  'Cryptography',
+  'Music',
+  'Architecture',
+  'Philosophy',
+  'Feeling stuck on a problem',
+  'The concept of infinity',
+  'Logic and reason',
+  'Teaching others',
+  'Building things',
+  'Art and symmetry',
+  'Financial markets',
+  'Game theory',
+  'Sailing and navigation',
+  'The passage of time',
+  'Computer programming',
+  'A moment of inspiration',
+  'Overcoming a difficult challenge',
+  'Thinking about the universe',
+  'The elegance of a simple proof',
+  'Making a tough choice',
+  'The nature of reality',
+  'Patterns in the chaos',
+];
+
+export const NUM_SUGGESTED_PROMPTS = 5;
