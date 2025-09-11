@@ -5,10 +5,3 @@ export interface Mathematician {
   biographyUrl: string;
   isDirectMatch: boolean;
 }
-
-export interface GeminiResponse {
-  name: string;
-  urlSlug: string;
-  overview: string;
-  isDirectMatch: boolean;
-}
