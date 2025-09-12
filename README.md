@@ -6,35 +6,29 @@ This application is a creative exploration tool designed to spark curiosity and 
 
 ## How It Works
 
-This project uses a secure client-server architecture to protect the API key.
+This project is a standalone web application that communicates directly with the Google Gemini API.
 
-*   **Frontend:** A client-side application built with **React** and **TypeScript**, styled with **Tailwind CSS**. It is responsible for the user interface.
-*   **Backend:** A secure backend proxy, designed as a **serverless function** (see `/api/proxy.ts`), which is responsible for all communication with the Google Gemini API.
-*   **AI Engine:** The backend uses the **Google Gemini API** (`gemini-2.5-flash` model).
+*   **Frontend:** A client-side application built with **React** and **TypeScript**, styled with **Tailwind CSS**. It is responsible for the entire application logic, from the user interface to calling the Gemini API.
+*   **AI Engine:** The app uses the **Google Gemini API** (`gemini-2.5-flash` model) directly from the browser.
 *   **Data Source:** The AI is instructed to draw its knowledge from the venerable **MacTutor History of Mathematics Archive** hosted by the University of St Andrews, Scotland.
 
 The process is as follows:
 1.  A user submits a prompt (e.g., "stargazing") on the frontend.
-2.  The frontend sends this prompt to our secure backend proxy endpoint (at `/api/proxy`).
-3.  The backend proxy, running on a server, receives the request. It safely uses its configured API key to call the Gemini API.
-4.  The Gemini model analyzes the prompt. If it's the name of a mathematician, it provides a direct match. Otherwise, it creatively finds a mathematician whose work or life story connects to the prompt's theme.
-5.  The model returns a structured JSON object to the backend.
-6.  The backend forwards this information to the frontend.
-7.  The frontend renders this information in a clean, readable card, with a link to the full biography on the MacTutor website.
+2.  The application uses its configured API key to communicate with the Google Gemini API.
+3.  The Gemini model analyzes the prompt. If it's the name of a mathematician, it provides a direct match. Otherwise, it creatively finds a mathematician whose work or life story connects to the prompt's theme.
+4.  The model returns a structured JSON object to the frontend.
+5.  The frontend renders this information in a clean, readable card, with a link to the full biography on the MacTutor website.
 
 ## Running the Application
 
-This application consists of a frontend and a backend, which need to be run in an environment that can serve the static files and run the serverless function.
+This application requires a Google Gemini API key to be available in its environment.
 
 ### Prerequisites
+*   A configured `API_KEY` environment variable containing a valid Google Gemini API key.
 *   A modern web browser.
-*   A deployment platform that supports serverless functions (e.g., Vercel, Netlify).
-*   A valid Google Gemini API key.
 
 ### Configuration
-The application requires a Google Gemini API key to function. This key must be configured as an environment variable named `API_KEY` in your **server-side deployment environment** (e.g., in Vercel or Netlify project settings).
-
-*   **The API key must be kept secret and should never be exposed in the frontend code.** The `API_KEY` environment variable is only accessed by the backend proxy.
+The application automatically and securely uses the `API_KEY` from its execution environment. No manual configuration within the app is needed.
 
 ## File Structure
 
@@ -43,8 +37,6 @@ The application requires a Google Gemini API key to function. This key must be c
 ├── index.html              # Main HTML entry point
 ├── index.tsx               # React application root
 ├── App.tsx                 # Main application component and UI logic
-├── api/
-│   └── proxy.ts            # Server-side proxy function (backend logic)
 ├── components/             # Reusable React components
 │   ├── ErrorDisplay.tsx
 │   ├── InfoIcon.tsx
@@ -53,7 +45,7 @@ The application requires a Google Gemini API key to function. This key must be c
 │   ├── Logo.tsx
 │   └── MathematicianCard.tsx
 ├── services/
-│   └── geminiService.ts      # Logic for calling the backend proxy (frontend)
+│   └── geminiService.ts      # Logic for calling the Gemini API (frontend)
 ├── types.ts                # TypeScript type definitions
 ├── constants.ts            # Shared application constants
 └── metadata.json           # Application metadata
