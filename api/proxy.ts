@@ -19,6 +19,14 @@ if (!process.env.API_KEY) {
   throw new Error("API_KEY environment variable not set in the server environment");
 }
 
+// --- Rate Limiting (In-Memory) ---
+// This is a simple in-memory store. In a distributed environment,
+// a solution like Redis or Upstash would be more robust.
+// It maps: IP -> array of request timestamps (in milliseconds).
+const ipRequestMap = new Map<string, number[]>();
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const MAX_REQUESTS_PER_WINDOW = 10;
+
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 const ST_ANDREWS_BASE_URL = 'https://mathshistory.st-andrews.ac.uk/Biographies';
 
@@ -46,6 +54,28 @@ const responseSchema = {
  * @param request The incoming HTTP request from the client.
  */
 export default async function handler(request: Request): Promise<Response> {
+  // --- Rate Limiting Check ---
+  const ip = request.headers.get('x-forwarded-for') || '127.0.0.1'; // Fallback for local dev
+  const now = Date.now();
+  
+  const requests = ipRequestMap.get(ip) || [];
+  // Filter out requests that are outside the time window
+  const recentRequests = requests.filter(timestamp => now - timestamp < RATE_LIMIT_WINDOW_MS);
+
+  if (recentRequests.length >= MAX_REQUESTS_PER_WINDOW) {
+    return new Response(JSON.stringify({ 
+      message: 'The archives need a moment to rest. Our historians are taking a short break. Please try again in a minute.' 
+    }), { 
+      status: 429, 
+      headers: commonHeaders 
+    });
+  }
+  
+  // Record the current request
+  recentRequests.push(now);
+  ipRequestMap.set(ip, recentRequests);
+
+
   if (request.method !== 'POST') {
     return new Response(JSON.stringify({ message: 'Method Not Allowed' }), { status: 405, headers: commonHeaders });
   }

@@ -5,6 +5,7 @@ import type { Mathematician } from './types';
 import MathematicianCard from './components/MathematicianCard';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorDisplay from './components/ErrorDisplay';
+import RateLimitDisplay from './components/RateLimitDisplay';
 import { SUGGESTED_PROMPTS, NUM_SUGGESTED_PROMPTS } from './constants';
 import Logo from './components/Logo';
 import InfoModal from './components/InfoModal';
@@ -21,6 +22,7 @@ const App: React.FC = () => {
   const [mathematician, setMathematician] = useState<Mathematician | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [rateLimitError, setRateLimitError] = useState<string | null>(null);
   const [isInfoModalOpen, setInfoModalOpen] = useState<boolean>(false);
   const [currentPrompts, setCurrentPrompts] = useState<string[]>(getNewPrompts());
 
@@ -39,6 +41,7 @@ const App: React.FC = () => {
     
     setIsLoading(true);
     setError(null);
+    setRateLimitError(null);
     setMathematician(null);
 
     try {
@@ -46,7 +49,11 @@ const App: React.FC = () => {
       setMathematician(result);
     } catch (err) {
       console.error(err);
-      setError(err instanceof Error ? err.message : 'An unknown error occurred. Please try again.');
+      if (err instanceof Error && err.name === 'RateLimitError') {
+        setRateLimitError(err.message);
+      } else {
+        setError(err instanceof Error ? err.message : 'An unknown error occurred. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -59,6 +66,7 @@ const App: React.FC = () => {
   const handleTryAnother = () => {
     setMathematician(null);
     setError(null);
+    setRateLimitError(null);
     setPrompt('');
     setCurrentPrompts(getNewPrompts());
   };
@@ -89,7 +97,7 @@ const App: React.FC = () => {
           </header>
           
           <main className="bg-gray-800/50 backdrop-blur-sm rounded-2xl shadow-2xl p-6 sm:p-8 border border-gray-700">
-            {!mathematician && !isLoading && (
+            {!mathematician && !isLoading && !error && !rateLimitError && (
               <>
                 <form onSubmit={handleFormSubmit}>
                   <label htmlFor="prompt-input" className="block text-sm font-medium text-gray-300 mb-2">
@@ -132,7 +140,9 @@ const App: React.FC = () => {
             )}
 
             {isLoading && <LoadingSpinner />}
-            {error && !isLoading && <ErrorDisplay message={error} onRetry={handleSubmit} />}
+            {rateLimitError && !isLoading && <RateLimitDisplay message={rateLimitError} onAcknowledge={handleTryAnother} />}
+            {error && !isLoading && !rateLimitError && <ErrorDisplay message={error} onRetry={handleSubmit} />}
+            
             {mathematician && !isLoading && (
               <div>
                 <MathematicianCard mathematician={mathematician} />
