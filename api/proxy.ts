@@ -22,6 +22,12 @@ if (!process.env.API_KEY) {
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 const ST_ANDREWS_BASE_URL = 'https://mathshistory.st-andrews.ac.uk/Biographies';
 
+// Define common security headers for all API responses.
+const commonHeaders = {
+  'Content-Type': 'application/json',
+  'X-Content-Type-Options': 'nosniff', // Prevents browsers from MIME-sniffing the content-type
+};
+
 const responseSchema = {
     type: Type.OBJECT,
     properties: {
@@ -41,14 +47,15 @@ const responseSchema = {
  */
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
-    return new Response(JSON.stringify({ message: 'Method Not Allowed' }), { status: 405, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ message: 'Method Not Allowed' }), { status: 405, headers: commonHeaders });
   }
 
   try {
     const { topic } = await request.json();
 
-    if (!topic || typeof topic !== 'string') {
-      return new Response(JSON.stringify({ message: 'Invalid topic provided.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    // Basic input validation and rate limiting preparedness.
+    if (!topic || typeof topic !== 'string' || topic.length > 500) {
+      return new Response(JSON.stringify({ message: 'Invalid topic provided.' }), { status: 400, headers: commonHeaders });
     }
 
     const prompt = `
@@ -90,7 +97,15 @@ export default async function handler(request: Request): Promise<Response> {
         throw new Error("API response is missing required fields.");
     }
 
-    const biographyUrl = `${ST_ANDREWS_BASE_URL}/${data.urlSlug}/`;
+    // Sanitize the slug to prevent any potential path manipulation or injection.
+    // Allow only alphanumeric characters, hyphens, and underscores.
+    const sanitizedSlug = data.urlSlug.replace(/[^a-zA-Z0-9_-]/g, '');
+
+    if (!sanitizedSlug) {
+      throw new Error("API returned an invalid or empty urlSlug.");
+    }
+
+    const biographyUrl = `${ST_ANDREWS_BASE_URL}/${sanitizedSlug}/`;
 
     const result: Mathematician = {
       name: data.name,
@@ -101,7 +116,7 @@ export default async function handler(request: Request): Promise<Response> {
 
     return new Response(JSON.stringify(result), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: commonHeaders,
     });
 
   } catch (error) {
@@ -112,7 +127,7 @@ export default async function handler(request: Request): Promise<Response> {
     }
     return new Response(JSON.stringify({ message: errorMessage }), {
         status: 500,
-        headers: { 'Content-Type': 'application/json' },
+        headers: commonHeaders,
     });
   }
 }
